@@ -80,180 +80,180 @@ jobs:
           start = s.index("@Composable" + nl + "private fun NovaHome() {")
           end = s.index("@Composable" + nl + "private fun MetricCard", start)
           new_home = r'''@Composable
-private fun NovaHome() {
-    val context = LocalContext.current
-    val am = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as ActivityManager
-    var totalRam by remember { mutableDoubleStateOf(0.0) }
-    var usedRam by remember { mutableDoubleStateOf(0.0) }
-    var totalStorage by remember { mutableDoubleStateOf(0.0) }
-    var freeStorage by remember { mutableDoubleStateOf(0.0) }
-    LaunchedEffect(am) {
-        while (true) {
-            val mem = ActivityManager.MemoryInfo()
-            am.getMemoryInfo(mem)
-            totalRam = mem.totalMem / (1024.0 * 1024 * 1024)
-            usedRam = (totalRam - mem.availMem / (1024.0 * 1024 * 1024)).coerceAtLeast(0.0)
-            val storage = File(Environment.getDataDirectory().path)
-            totalStorage = storage.totalSpace / (1024.0 * 1024 * 1024)
-            freeStorage = storage.freeSpace / (1024.0 * 1024 * 1024)
-            delay(5000)
-        }
-    }
-    val displayManager = context.getSystemService(android.content.Context.DISPLAY_SERVICE) as DisplayManager
-    var displayHz by remember { mutableFloatStateOf(displayManager.getDisplay(Display.DEFAULT_DISPLAY)?.refreshRate ?: 60f) }
-    DisposableEffect(displayManager) {
-        val listener = object : DisplayManager.DisplayListener {
-            override fun onDisplayAdded(displayId: Int) {}
-            override fun onDisplayRemoved(displayId: Int) {}
-            override fun onDisplayChanged(displayId: Int) {
-                if (displayId == Display.DEFAULT_DISPLAY) displayHz = displayManager.getDisplay(displayId)?.refreshRate ?: displayHz
-            }
-        }
-        displayManager.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
-        onDispose { displayManager.unregisterDisplayListener(listener) }
-    }
-    val profilePrefs = remember { context.getSharedPreferences("nova_game_profiles", android.content.Context.MODE_PRIVATE) }
-    val launchableApps = remember {
-        context.packageManager.getInstalledApplications(0)
-            .filter { it.packageName != context.packageName && context.packageManager.getLaunchIntentForPackage(it.packageName) != null }
-            .sortedBy { context.packageManager.getApplicationLabel(it).toString().lowercase() }
-    }
-    var selectedGamePackage by remember { mutableStateOf(profilePrefs.getString("selected_game", null)) }
-    var selectedProfileMode by remember { mutableStateOf(profilePrefs.getString("selected_mode", "BALANCED") ?: "BALANCED") }
-    fun launchGame(pkg: String) {
-        val launch = context.packageManager.getLaunchIntentForPackage(pkg)
-        if (launch == null) {
-            Toast.makeText(context, "Game tidak bisa dibuka.", Toast.LENGTH_SHORT).show()
-            return
-        }
-        if (!Settings.canDrawOverlays(context)) {
-            Toast.makeText(context, "Izinkan NOVA tampil di atas aplikasi agar panel game aktif otomatis.", Toast.LENGTH_LONG).show()
-            context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName)))
-            return
-        }
-        context.startService(Intent(context, EdgePanelService::class.java).putExtra(EdgePanelService.EXTRA_OPEN_PANEL, true))
-        context.startActivity(launch)
-    }
-    MaterialTheme(colorScheme = darkColorScheme(background = Navy, surface = Panel, primary = Blue, onBackground = Color.White, onSurface = Color.White)) {
-        Row(
-            Modifier.fillMaxSize().background(Navy).padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1.12f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Surface(color = Panel, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(horizontal = 18.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Surface(color = Color(0xFF123A61), shape = RoundedCornerShape(15.dp), modifier = Modifier.size(52.dp)) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.SportsEsports, contentDescription = "NOVA", tint = Blue, modifier = Modifier.size(31.dp))
-                            }
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("NOVA GAME TURBO", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
-                            Text("GAME SPACE  •  YOUR ARENA", color = Blue, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                        }
-                        Icon(Icons.Default.Bolt, contentDescription = null, tint = Blue, modifier = Modifier.size(28.dp))
-                    }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("WELCOME TO YOUR ARENA", color = Blue, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                    Text("Pilih game. Masuk arena.", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                    Text("Game favorit dan alat gaming dalam satu tempat.", color = Muted, fontSize = 12.sp)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    MetricCard("RAM TERPAKAI", "%.1f GB".format(usedRam), "dari %.1f GB".format(totalRam), Modifier.weight(1f))
-                    MetricCard("PENYIMPANAN", "%.1f GB".format(freeStorage), "tersedia dari %.1f GB".format(totalStorage), Modifier.weight(1f))
-                    MetricCard("LAYAR", "%.0f Hz".format(displayHz), "refresh rate layar", Modifier.weight(0.8f))
-                }
-                Text("GAME LIBRARY", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
-                if (launchableApps.isEmpty()) {
-                    Text("Belum ada game atau aplikasi yang bisa dibuka.", color = Muted)
-                } else {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(launchableApps.take(12)) { app ->
-                            val label = context.packageManager.getApplicationLabel(app).toString()
-                            Surface(
-                                onClick = { launchGame(app.packageName) },
-                                color = if (selectedGamePackage == app.packageName) Color(0xFF173B60) else Panel,
-                                shape = RoundedCornerShape(17.dp)
-                            ) {
-                                Column(Modifier.width(105.dp).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    val appIcon = remember(app.packageName) {
-                                        runCatching {
-                                            val drawable = context.packageManager.getApplicationIcon(app)
-                                            val bitmap = Bitmap.createBitmap(88, 88, Bitmap.Config.ARGB_8888)
-                                            val canvas = Canvas(bitmap)
-                                            drawable.setBounds(0, 0, canvas.width, canvas.height)
-                                            drawable.draw(canvas)
-                                            bitmap.asImageBitmap()
-                                        }.getOrNull()
-                                    }
-                                    if (appIcon != null) Image(bitmap = appIcon, contentDescription = label, modifier = Modifier.size(43.dp))
-                                    else Icon(Icons.Default.SportsEsports, contentDescription = null, tint = Blue, modifier = Modifier.size(43.dp))
-                                    Spacer(Modifier.height(8.dp))
-                                    Text(label, color = Color.White, fontSize = 11.sp, maxLines = 2)
-                                    if (selectedGamePackage == app.packageName) Text("DIPILIH", color = Blue, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                Text("NOVA GAME TURBO  •  GAME SPACE", color = Muted, fontSize = 9.sp, letterSpacing = 1.2.sp)
-            }
-            Column(Modifier.weight(0.88f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(color = Color(0xFF10243A), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text("GAME ASSISTANT", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                        Text(
-                            selectedGamePackage?.let { pkg -> launchableApps.firstOrNull { it.packageName == pkg }?.let { context.packageManager.getApplicationLabel(it).toString() } } ?: "Belum ada game dipilih",
-                            color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold
-                        )
-                        Text("Panel NOVA dapat dibuka otomatis saat game dijalankan dari Game Space.", color = Muted, fontSize = 10.sp)
-                    }
-                }
-                GameProfileCard(
-                    apps = launchableApps,
-                    selectedPackage = selectedGamePackage,
-                    selectedMode = selectedProfileMode,
-                    appLabel = { app -> context.packageManager.getApplicationLabel(app).toString() },
-                    onGameSelected = { pkg ->
-                        selectedGamePackage = pkg.takeIf { it.isNotBlank() }
-                        if (pkg.isBlank()) profilePrefs.edit().remove("selected_game").apply()
-                        else profilePrefs.edit().putString("selected_game", pkg).apply()
-                    },
-                    onModeSelected = { mode ->
-                        selectedProfileMode = mode
-                        profilePrefs.edit().putString("selected_mode", mode).apply()
-                    },
-                    onLaunchSelected = { selectedGamePackage?.let { launchGame(it) } }
-                )
-                Text("TOOLS SAAT BERMAIN", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ToolButton("Screenshot", Icons.Default.CameraAlt, Modifier.weight(1f)) {
-                        (context as? MainActivity)?.requestScreenshotFromHome()
-                    }
-                    ToolButton("Rekam layar", Icons.Default.Videocam, Modifier.weight(1f)) {
-                        (context as? MainActivity)?.requestRecordingFromHome()
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ToolButton("Panel NOVA", Icons.Default.OpenInNew, Modifier.weight(1f)) {
-                        if (!Settings.canDrawOverlays(context)) {
-                            context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName)))
-                        } else context.startService(Intent(context, EdgePanelService::class.java))
-                    }
-                    ToolButton("Tutup panel", Icons.Default.Close, Modifier.weight(1f)) {
-                        context.stopService(Intent(context, EdgePanelService::class.java))
-                    }
-                }
-                Text("Mode profil adalah preferensi NOVA; bukan pengaturan CPU/GPU tingkat sistem.", color = Muted, fontSize = 9.sp)
-            }
-        }
-    }
-}
-'''
+          private fun NovaHome() {
+              val context = LocalContext.current
+              val am = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as ActivityManager
+              var totalRam by remember { mutableDoubleStateOf(0.0) }
+              var usedRam by remember { mutableDoubleStateOf(0.0) }
+              var totalStorage by remember { mutableDoubleStateOf(0.0) }
+              var freeStorage by remember { mutableDoubleStateOf(0.0) }
+              LaunchedEffect(am) {
+                  while (true) {
+                      val mem = ActivityManager.MemoryInfo()
+                      am.getMemoryInfo(mem)
+                      totalRam = mem.totalMem / (1024.0 * 1024 * 1024)
+                      usedRam = (totalRam - mem.availMem / (1024.0 * 1024 * 1024)).coerceAtLeast(0.0)
+                      val storage = File(Environment.getDataDirectory().path)
+                      totalStorage = storage.totalSpace / (1024.0 * 1024 * 1024)
+                      freeStorage = storage.freeSpace / (1024.0 * 1024 * 1024)
+                      delay(5000)
+                  }
+              }
+              val displayManager = context.getSystemService(android.content.Context.DISPLAY_SERVICE) as DisplayManager
+              var displayHz by remember { mutableFloatStateOf(displayManager.getDisplay(Display.DEFAULT_DISPLAY)?.refreshRate ?: 60f) }
+              DisposableEffect(displayManager) {
+                  val listener = object : DisplayManager.DisplayListener {
+                      override fun onDisplayAdded(displayId: Int) {}
+                      override fun onDisplayRemoved(displayId: Int) {}
+                      override fun onDisplayChanged(displayId: Int) {
+                          if (displayId == Display.DEFAULT_DISPLAY) displayHz = displayManager.getDisplay(displayId)?.refreshRate ?: displayHz
+                      }
+                  }
+                  displayManager.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
+                  onDispose { displayManager.unregisterDisplayListener(listener) }
+              }
+              val profilePrefs = remember { context.getSharedPreferences("nova_game_profiles", android.content.Context.MODE_PRIVATE) }
+              val launchableApps = remember {
+                  context.packageManager.getInstalledApplications(0)
+                      .filter { it.packageName != context.packageName && context.packageManager.getLaunchIntentForPackage(it.packageName) != null }
+                      .sortedBy { context.packageManager.getApplicationLabel(it).toString().lowercase() }
+              }
+              var selectedGamePackage by remember { mutableStateOf(profilePrefs.getString("selected_game", null)) }
+              var selectedProfileMode by remember { mutableStateOf(profilePrefs.getString("selected_mode", "BALANCED") ?: "BALANCED") }
+              fun launchGame(pkg: String) {
+                  val launch = context.packageManager.getLaunchIntentForPackage(pkg)
+                  if (launch == null) {
+                      Toast.makeText(context, "Game tidak bisa dibuka.", Toast.LENGTH_SHORT).show()
+                      return
+                  }
+                  if (!Settings.canDrawOverlays(context)) {
+                      Toast.makeText(context, "Izinkan NOVA tampil di atas aplikasi agar panel game aktif otomatis.", Toast.LENGTH_LONG).show()
+                      context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName)))
+                      return
+                  }
+                  context.startService(Intent(context, EdgePanelService::class.java).putExtra(EdgePanelService.EXTRA_OPEN_PANEL, true))
+                  context.startActivity(launch)
+              }
+              MaterialTheme(colorScheme = darkColorScheme(background = Navy, surface = Panel, primary = Blue, onBackground = Color.White, onSurface = Color.White)) {
+                  Row(
+                      Modifier.fillMaxSize().background(Navy).padding(16.dp),
+                      horizontalArrangement = Arrangement.spacedBy(16.dp),
+                      verticalAlignment = Alignment.CenterVertically
+                  ) {
+                      Column(Modifier.weight(1.12f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                          Surface(color = Panel, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                              Row(Modifier.padding(horizontal = 18.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                                  Surface(color = Color(0xFF123A61), shape = RoundedCornerShape(15.dp), modifier = Modifier.size(52.dp)) {
+                                      Box(contentAlignment = Alignment.Center) {
+                                          Icon(Icons.Default.SportsEsports, contentDescription = "NOVA", tint = Blue, modifier = Modifier.size(31.dp))
+                                      }
+                                  }
+                                  Spacer(Modifier.width(12.dp))
+                                  Column(Modifier.weight(1f)) {
+                                      Text("NOVA GAME TURBO", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                                      Text("GAME SPACE  •  YOUR ARENA", color = Blue, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                  }
+                                  Icon(Icons.Default.Bolt, contentDescription = null, tint = Blue, modifier = Modifier.size(28.dp))
+                              }
+                          }
+                          Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                              Text("WELCOME TO YOUR ARENA", color = Blue, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                              Text("Pilih game. Masuk arena.", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                              Text("Game favorit dan alat gaming dalam satu tempat.", color = Muted, fontSize = 12.sp)
+                          }
+                          Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                              MetricCard("RAM TERPAKAI", "%.1f GB".format(usedRam), "dari %.1f GB".format(totalRam), Modifier.weight(1f))
+                              MetricCard("PENYIMPANAN", "%.1f GB".format(freeStorage), "tersedia dari %.1f GB".format(totalStorage), Modifier.weight(1f))
+                              MetricCard("LAYAR", "%.0f Hz".format(displayHz), "refresh rate layar", Modifier.weight(0.8f))
+                          }
+                          Text("GAME LIBRARY", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+                          if (launchableApps.isEmpty()) {
+                              Text("Belum ada game atau aplikasi yang bisa dibuka.", color = Muted)
+                          } else {
+                              LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                  items(launchableApps.take(12)) { app ->
+                                      val label = context.packageManager.getApplicationLabel(app).toString()
+                                      Surface(
+                                          onClick = { launchGame(app.packageName) },
+                                          color = if (selectedGamePackage == app.packageName) Color(0xFF173B60) else Panel,
+                                          shape = RoundedCornerShape(17.dp)
+                                      ) {
+                                          Column(Modifier.width(105.dp).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                              val appIcon = remember(app.packageName) {
+                                                  runCatching {
+                                                      val drawable = context.packageManager.getApplicationIcon(app)
+                                                      val bitmap = Bitmap.createBitmap(88, 88, Bitmap.Config.ARGB_8888)
+                                                      val canvas = Canvas(bitmap)
+                                                      drawable.setBounds(0, 0, canvas.width, canvas.height)
+                                                      drawable.draw(canvas)
+                                                      bitmap.asImageBitmap()
+                                                  }.getOrNull()
+                                              }
+                                              if (appIcon != null) Image(bitmap = appIcon, contentDescription = label, modifier = Modifier.size(43.dp))
+                                              else Icon(Icons.Default.SportsEsports, contentDescription = null, tint = Blue, modifier = Modifier.size(43.dp))
+                                              Spacer(Modifier.height(8.dp))
+                                              Text(label, color = Color.White, fontSize = 11.sp, maxLines = 2)
+                                              if (selectedGamePackage == app.packageName) Text("DIPILIH", color = Blue, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                          }
+                                      }
+                                  }
+                              }
+                          }
+                          Spacer(Modifier.weight(1f))
+                          Text("NOVA GAME TURBO  •  GAME SPACE", color = Muted, fontSize = 9.sp, letterSpacing = 1.2.sp)
+                      }
+                      Column(Modifier.weight(0.88f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                          Surface(color = Color(0xFF10243A), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                              Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                  Text("GAME ASSISTANT", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                  Text(
+                                      selectedGamePackage?.let { pkg -> launchableApps.firstOrNull { it.packageName == pkg }?.let { context.packageManager.getApplicationLabel(it).toString() } } ?: "Belum ada game dipilih",
+                                      color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold
+                                  )
+                                  Text("Panel NOVA dapat dibuka otomatis saat game dijalankan dari Game Space.", color = Muted, fontSize = 10.sp)
+                              }
+                          }
+                          GameProfileCard(
+                              apps = launchableApps,
+                              selectedPackage = selectedGamePackage,
+                              selectedMode = selectedProfileMode,
+                              appLabel = { app -> context.packageManager.getApplicationLabel(app).toString() },
+                              onGameSelected = { pkg ->
+                                  selectedGamePackage = pkg.takeIf { it.isNotBlank() }
+                                  if (pkg.isBlank()) profilePrefs.edit().remove("selected_game").apply()
+                                  else profilePrefs.edit().putString("selected_game", pkg).apply()
+                              },
+                              onModeSelected = { mode ->
+                                  selectedProfileMode = mode
+                                  profilePrefs.edit().putString("selected_mode", mode).apply()
+                              },
+                              onLaunchSelected = { selectedGamePackage?.let { launchGame(it) } }
+                          )
+                          Text("TOOLS SAAT BERMAIN", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                              ToolButton("Screenshot", Icons.Default.CameraAlt, Modifier.weight(1f)) {
+                                  (context as? MainActivity)?.requestScreenshotFromHome()
+                              }
+                              ToolButton("Rekam layar", Icons.Default.Videocam, Modifier.weight(1f)) {
+                                  (context as? MainActivity)?.requestRecordingFromHome()
+                              }
+                          }
+                          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                              ToolButton("Panel NOVA", Icons.Default.OpenInNew, Modifier.weight(1f)) {
+                                  if (!Settings.canDrawOverlays(context)) {
+                                      context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName)))
+                                  } else context.startService(Intent(context, EdgePanelService::class.java))
+                              }
+                              ToolButton("Tutup panel", Icons.Default.Close, Modifier.weight(1f)) {
+                                  context.stopService(Intent(context, EdgePanelService::class.java))
+                              }
+                          }
+                          Text("Mode profil adalah preferensi NOVA; bukan pengaturan CPU/GPU tingkat sistem.", color = Muted, fontSize = 9.sp)
+                      }
+                  }
+              }
+          }
+          '''
           if start < 0 or end < 0:
               raise SystemExit("NovaHome patch anchors missing")
           s = s[:start] + new_home + s[end:]
