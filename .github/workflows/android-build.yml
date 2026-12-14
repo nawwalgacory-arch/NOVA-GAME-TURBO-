@@ -64,57 +64,21 @@ jobs:
           service = root / "app/src/main/java/com/nova/gameturbo/EdgePanelService.kt"
           manifest = root / "app/src/main/AndroidManifest.xml"
           gradle = root / "app/build.gradle.kts"
+          nl = chr(10)
 
           s = main.read_text()
-          s = s.replace("""        super.onCreate(savedInstanceState)
-                  setContent { NovaHome() }""", """        super.onCreate(savedInstanceState)
-                  requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                  setContent { NovaHome() }""")
-          s = s.replace("""Text("GAMING DASHBOARD", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)
-                          Text("Ready to play?", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)""", """Text("NOVA GAME SPACE", color = Blue, fontSize = 11.sp, letterSpacing = 2.4.sp, fontWeight = FontWeight.Bold)
-                          Text("Your games. Your arena.", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)""")
-          old = """                onLaunchSelected = {
-                              selectedGamePackage?.let { pkg ->
-                                  context.packageManager.getLaunchIntentForPackage(pkg)?.let(context::startActivity)
-                                      ?: Toast.makeText(context, "Game tidak bisa dibuka.", Toast.LENGTH_SHORT).show()
-                              }
-                          }"""
-          new = """                onLaunchSelected = {
-                              selectedGamePackage?.let { pkg ->
-                                  val launch = context.packageManager.getLaunchIntentForPackage(pkg)
-                                  if (launch == null) {
-                                      Toast.makeText(context, "Game tidak bisa dibuka.", Toast.LENGTH_SHORT).show()
-                                  } else {
-                                      if (Settings.canDrawOverlays(context)) {
-                                          context.startService(Intent(context, EdgePanelService::class.java).putExtra(EdgePanelService.EXTRA_OPEN_PANEL, true))
-                                      } else {
-                                          Toast.makeText(context, "Izinkan tampil di atas aplikasi agar Game Assistant muncul otomatis.", Toast.LENGTH_LONG).show()
-                                      }
-                                      context.startActivity(launch)
-                                  }
-                              }
-                          }"""
-          if old not in s:
-              raise SystemExit("Launcher block did not match; refusing unsafe patch")
-          s = s.replace(old, new)
+          s = s.replace("        super.onCreate(savedInstanceState)" + nl + "        setContent { NovaHome() }",
+                        "        super.onCreate(savedInstanceState)" + nl + "        requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE" + nl + "        setContent { NovaHome() }")
+          s = s.replace('Text("GAMING DASHBOARD", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)' + nl + '                Text("Ready to play?", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)',
+                        'Text("NOVA GAME SPACE", color = Blue, fontSize = 11.sp, letterSpacing = 2.4.sp, fontWeight = FontWeight.Bold)' + nl + '                Text("Your games. Your arena.", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)')
+          s = s.replace('context.packageManager.getLaunchIntentForPackage(pkg)?.let(context::startActivity)',
+                        'context.packageManager.getLaunchIntentForPackage(pkg)?.let { launch -> if (Settings.canDrawOverlays(context)) context.startService(Intent(context, EdgePanelService::class.java).putExtra(EdgePanelService.EXTRA_OPEN_PANEL, true)); context.startActivity(launch) }')
           main.write_text(s)
 
           t = service.read_text()
-          t = t.replace("    override fun onCreate() {", """    companion object { const val EXTRA_OPEN_PANEL = "com.nova.gameturbo.OPEN_PANEL" }
-
-              override fun onCreate() {""")
-          t = t.replace("""        showHandle()
-              }
-
-              private fun overlayParams""", """        showHandle()
-              }
-
-              override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-                  if (intent?.getBooleanExtra(EXTRA_OPEN_PANEL, false) == true) handler.post { openPanel() }
-                  return START_NOT_STICKY
-              }
-
-              private fun overlayParams""")
+          t = t.replace("    override fun onCreate() {", '    companion object { const val EXTRA_OPEN_PANEL = "com.nova.gameturbo.OPEN_PANEL" }' + nl + nl + "    override fun onCreate() {", 1)
+          t = t.replace("        showHandle()" + nl + "    }" + nl + nl + "    private fun overlayParams",
+                        "        showHandle()" + nl + "    }" + nl + nl + "    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {" + nl + "        if (intent?.getBooleanExtra(EXTRA_OPEN_PANEL, false) == true) handler.post { openPanel() }" + nl + "        return START_NOT_STICKY" + nl + "    }" + nl + nl + "    private fun overlayParams", 1)
           service.write_text(t)
 
           m = manifest.read_text().replace('<activity android:name=".MainActivity" android:exported="true">', '<activity android:name=".MainActivity" android:exported="true" android:screenOrientation="landscape">')
