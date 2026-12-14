@@ -30,6 +30,11 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
 
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses || true
@@ -38,8 +43,10 @@ jobs:
         shell: bash
         run: |
           mkdir -p source
-          unzip -q NOVA-GAME-TURBO-*.zip -d source
-          PROJECT_DIR="$(find source -type f \\( -name settings.gradle -o -name settings.gradle.kts \\) -printf '%h\\n' | head -n 1)"
+          ZIP_FILE="$(find . -maxdepth 1 -type f -name 'NOVA-GAME-TURBO-*.zip' | sort | tail -n 1)"
+          test -n "$ZIP_FILE"
+          unzip -q "$ZIP_FILE" -d source
+          PROJECT_DIR="$(find source -type f \( -name settings.gradle -o -name settings.gradle.kts \) -printf '%h\n' | head -n 1)"
           if [ -z "$PROJECT_DIR" ]; then
             echo 'Gradle settings file not found in uploaded ZIP' >&2
             exit 1
