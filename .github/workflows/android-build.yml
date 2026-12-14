@@ -53,6 +53,13 @@ jobs:
           fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
+      - name: Patch unresolved Android service constant
+        shell: bash
+        run: |
+          MAIN_ACTIVITY="$PROJECT_DIR/app/src/main/java/com/nova/gameturbo/MainActivity.kt"
+          test -f "$MAIN_ACTIVITY"
+          sed -i 's/ACTIVITY_SERVICE/android.content.Context.ACTIVITY_SERVICE/g' "$MAIN_ACTIVITY"
+
       - name: Align Java and Kotlin JVM targets
         shell: bash
         run: |
