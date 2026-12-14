@@ -57,21 +57,35 @@ jobs:
         shell: bash
         run: |
           cat > "$RUNNER_TEMP/align-jvm-targets.gradle" <<'EOF'
+          import org.gradle.api.tasks.compile.JavaCompile
+          import org.gradle.api.JavaVersion
+
           allprojects {
-            afterEvaluate {
-              tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
-                sourceCompatibility = '17'
-                targetCompatibility = '17'
+            plugins.withId('com.android.application') {
+              def androidExt = extensions.findByName('android')
+              if (androidExt != null) {
+                androidExt.compileOptions.sourceCompatibility = JavaVersion.VERSION_17
+                androidExt.compileOptions.targetCompatibility = JavaVersion.VERSION_17
               }
-              tasks.configureEach { task ->
-                if (task.name.toLowerCase().contains('kotlin')) {
-                  try { task.kotlinOptions.jvmTarget = '17' } catch (ignored) {}
-                }
+            }
+            plugins.withId('com.android.library') {
+              def androidExt = extensions.findByName('android')
+              if (androidExt != null) {
+                androidExt.compileOptions.sourceCompatibility = JavaVersion.VERSION_17
+                androidExt.compileOptions.targetCompatibility = JavaVersion.VERSION_17
+              }
+            }
+            tasks.withType(JavaCompile).configureEach {
+              sourceCompatibility = JavaVersion.VERSION_17.toString()
+              targetCompatibility = JavaVersion.VERSION_17.toString()
+            }
+            tasks.configureEach { task ->
+              if (task.name.toLowerCase().contains('kotlin')) {
+                try { task.kotlinOptions.jvmTarget = '17' } catch (ignored) {}
               }
             }
           }
           EOF
-
       - name: Build debug APK
         run: gradle --no-daemon --init-script "$RUNNER_TEMP/align-jvm-targets.gradle" assembleDebug
         working-directory: ${{ env.PROJECT_DIR }}
