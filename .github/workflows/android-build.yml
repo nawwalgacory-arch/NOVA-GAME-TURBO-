@@ -57,9 +57,9 @@ jobs:
         shell: bash
         run: |
           echo '===== MAIN ACTIVITY ====='
-          sed -n '1,280p' "$PROJECT_DIR/app/src/main/java/com/nova/gameturbo/MainActivity.kt"
+          sed -n '1,620p' "$PROJECT_DIR/app/src/main/java/com/nova/gameturbo/MainActivity.kt"
           echo '===== EDGE PANEL SERVICE ====='
-          sed -n '1,320p' "$PROJECT_DIR/app/src/main/java/com/nova/gameturbo/EdgePanelService.kt"
+          sed -n '1,460p' "$PROJECT_DIR/app/src/main/java/com/nova/gameturbo/EdgePanelService.kt"
           echo '===== MANIFEST ====='
           cat "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
 
