@@ -53,8 +53,28 @@ jobs:
           fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
+      - name: Align Java and Kotlin JVM targets
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/align-jvm-targets.gradle" <<'EOF'
+          allprojects {
+            afterEvaluate {
+              tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
+                sourceCompatibility = '17'
+                targetCompatibility = '17'
+                options.release = 17
+              }
+              tasks.configureEach { task ->
+                if (task.name.toLowerCase().contains('kotlin')) {
+                  try { task.kotlinOptions.jvmTarget = '17' } catch (ignored) {}
+                }
+              }
+            }
+          }
+          EOF
+
       - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon --init-script "$RUNNER_TEMP/align-jvm-targets.gradle" assembleDebug
         working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Upload APK artifact
