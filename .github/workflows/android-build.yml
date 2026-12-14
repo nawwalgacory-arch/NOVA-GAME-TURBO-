@@ -58,18 +58,19 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          root = Path("$PROJECT_DIR")
+          import os
+          root = Path(os.environ["PROJECT_DIR"])
           main = root / "app/src/main/java/com/nova/gameturbo/MainActivity.kt"
           service = root / "app/src/main/java/com/nova/gameturbo/EdgePanelService.kt"
           manifest = root / "app/src/main/AndroidManifest.xml"
           gradle = root / "app/build.gradle.kts"
           s = main.read_text()
           s = s.replace(
-              "        super.onCreate(savedInstanceState)\\n        setContent { NovaHome() }",
-              "        super.onCreate(savedInstanceState)\\n        requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE\\n        setContent { NovaHome() }"
+              "        super.onCreate(savedInstanceState)\n        setContent { NovaHome() }",
+              "        super.onCreate(savedInstanceState)\n        requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE\n        setContent { NovaHome() }"
           )
-          s = s.replace('Text("GAMING DASHBOARD", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)\\n                Text("Ready to play?", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)',
-                        'Text("NOVA GAME SPACE", color = Blue, fontSize = 11.sp, letterSpacing = 2.4.sp, fontWeight = FontWeight.Bold)\\n                Text("Your games. Your arena.", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)')
+          s = s.replace('Text("GAMING DASHBOARD", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)\n                Text("Ready to play?", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)',
+                        'Text("NOVA GAME SPACE", color = Blue, fontSize = 11.sp, letterSpacing = 2.4.sp, fontWeight = FontWeight.Bold)\n                Text("Your games. Your arena.", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)')
           old = '''                onLaunchSelected = {
                     selectedGamePackage?.let { pkg ->
                         context.packageManager.getLaunchIntentForPackage(pkg)?.let(context::startActivity)
@@ -96,8 +97,8 @@ jobs:
           s = s.replace(old, new)
           main.write_text(s)
           t = service.read_text()
-          t = t.replace("    override fun onCreate() {", "    companion object { const val EXTRA_OPEN_PANEL = \"com.nova.gameturbo.OPEN_PANEL\" }\\n\\n    override fun onCreate() {")
-          t = t.replace("        showHandle()\\n    }\\n\\n    private fun overlayParams", "        showHandle()\\n    }\\n\\n    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {\\n        if (intent?.getBooleanExtra(EXTRA_OPEN_PANEL, false) == true) handler.post { openPanel() }\\n        return START_NOT_STICKY\\n    }\\n\\n    private fun overlayParams")
+          t = t.replace("    override fun onCreate() {", "    companion object { const val EXTRA_OPEN_PANEL = \"com.nova.gameturbo.OPEN_PANEL\" }\n\n    override fun onCreate() {")
+          t = t.replace("        showHandle()\n    }\n\n    private fun overlayParams", "        showHandle()\n    }\n\n    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {\n        if (intent?.getBooleanExtra(EXTRA_OPEN_PANEL, false) == true) handler.post { openPanel() }\n        return START_NOT_STICKY\n    }\n\n    private fun overlayParams")
           service.write_text(t)
           m = manifest.read_text().replace('<activity android:name=".MainActivity" android:exported="true">','<activity android:name=".MainActivity" android:exported="true" android:screenOrientation="landscape">')
           manifest.write_text(m)
