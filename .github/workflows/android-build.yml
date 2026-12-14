@@ -277,6 +277,7 @@ jobs:
           MAIN_ACTIVITY="$PROJECT_DIR/app/src/main/java/com/nova/gameturbo/MainActivity.kt"
           test -f "$MAIN_ACTIVITY"
           sed -i 's/ACTIVITY_SERVICE/android.content.Context.ACTIVITY_SERVICE/g' "$MAIN_ACTIVITY"
+          sed -i 's/android.content.Context.android.content.Context.ACTIVITY_SERVICE/android.content.Context.ACTIVITY_SERVICE/g' "$MAIN_ACTIVITY"
 
       - name: Align Java and Kotlin JVM targets
         shell: bash
